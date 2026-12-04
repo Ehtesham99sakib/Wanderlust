@@ -1,0 +1,51 @@
+const express = require("express");
+const router = express.Router();
+const wrapAsync = require("../utils/wrapAsync.js");
+const { isLoggedIn, isOwner, validateListing } = require("../middleware");
+const listingController = require("../controllers/listing.js");
+const multer  = require('multer');
+const { storage } = require("../cloudConfig.js");
+const upload = multer({ storage });
+
+
+//Index & Create Listing Route.
+router
+    .route("/")
+    .get( wrapAsync(listingController.index ))
+    .post(
+    isLoggedIn,
+    validateListing,
+    upload.single("listing[image]"),
+    wrapAsync( listingController.createListing )
+);
+
+// New Route
+router.get("/new", isLoggedIn, listingController.renderNewForm);
+
+// Show, Update & Delete Listing Route.
+router
+    .route("/:id")
+    .get( wrapAsync( listingController.showListing ))
+    .patch(
+    isLoggedIn,
+    isOwner,
+    upload.single("listing[image]"),
+    validateListing,
+    wrapAsync( listingController.updateListing )
+    )
+    .delete(
+    isLoggedIn,
+    isOwner,
+    wrapAsync( listingController.destroyListing )
+);
+
+// Edit Form Route.
+router
+    .route("/:id/edit")
+    .get(
+        isLoggedIn,
+        isOwner,
+        wrapAsync(listingController.renderEditForm)
+    );
+
+module.exports = router;
